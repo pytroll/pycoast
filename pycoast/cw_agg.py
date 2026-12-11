@@ -3,7 +3,7 @@
 import logging
 
 import aggdraw
-from PIL import Image
+from PIL import Image, ImageFont
 
 from pycoast.cw_base import ContourWriterBase
 
@@ -442,6 +442,11 @@ class ContourWriterAGG(ContourWriterBase):
                 Use tick minor line style (True) or full minor line style (False)
 
         """
+        if write_text and isinstance(font, (ImageFont.ImageFont, ImageFont.FreeTypeFont, ImageFont.TransposedFont)):
+            raise TypeError(
+                "ContourWriterAGG does not support PIL ImageFont objects. "
+                "Use aggdraw.Font or ContourWriterPIL instead."
+            )
         Dlon, Dlat = Dlonlat
         dlon, dlat = dlonlat
         self._add_grid(
