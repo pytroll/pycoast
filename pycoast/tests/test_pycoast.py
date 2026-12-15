@@ -1220,6 +1220,29 @@ class TestContourWriterAGG(_ContourWriterTestBase):
 
         assert images_match(grid_img, img), "Writing of grid failed for AGG"
 
+    @pytest.mark.parametrize(
+        "pil_font",
+        [
+            pil_font_16,
+            ImageFont.load_default(),
+        ],
+    )
+    def test_grid_agg_pil_font_raises(self, pil_font):
+        """Test that passing a PIL ImageFont to ContourWriterAGG raises a helpful TypeError."""
+        from pycoast import ContourWriterAGG
+
+        img = Image.new("RGB", (640, 480))
+        cw = ContourWriterAGG(gshhs_root_dir)
+
+        with pytest.raises(TypeError, match="ContourWriterAGG does not support PIL ImageFont objects"):
+            cw.add_grid(img, EUROPE, (10.0, 10.0), (2.0, 2.0), font=pil_font)
+
+        with pytest.raises(TypeError, match="ContourWriterAGG does not support PIL ImageFont objects"):
+            cw.add_overlay_from_dict({"grid": {"font": pil_font}}, NH_425)
+
+        # No error when write_text=False since the font is not used
+        cw.add_grid(img, EUROPE, (10.0, 10.0), (2.0, 2.0), font=pil_font, write_text=False)
+
     def test_grid_geos_agg(self):
         from pycoast import ContourWriterAGG
 
