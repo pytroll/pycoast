@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import os
+from itertools import repeat
 from pathlib import Path
 from typing import Generator
 
@@ -114,6 +115,18 @@ def hash_dict(dict_to_hash: dict) -> str:
     encoded = json.dumps(dict_to_hash, sort_keys=True).encode()
     dhash.update(encoded)
     return dhash.hexdigest()
+
+
+def _point_sizes(ptsize, points_list):
+    """Pair a scalar or a one-dimensional sequence of sizes with the input points."""
+    if np.ndim(ptsize) == 0:
+        return repeat(ptsize)
+    sizes = np.asarray(ptsize)
+    if sizes.shape != (len(points_list),):
+        raise ValueError("ptsize must be a scalar or a one-dimensional sequence with one size per point")
+    if sizes.dtype.kind not in "iuf" or not np.isfinite(sizes).all() or (sizes < 0).any():
+        raise ValueError("ptsize entries must be finite non-negative numbers")
+    return sizes.tolist()
 
 
 class ContourWriterBase(object):
@@ -805,8 +818,9 @@ class ContourWriterBase(object):
                 type of symbol, one of the elelments from the list
                 ['circle', 'hexagon', 'pentagon', 'square', 'triangle',
                 'star8', 'star7', 'star6', 'star5, 'asterisk']
-            ptsize : int
-                Size of the point (should be zero if symbol:None).
+            ptsize : int or sequence of numbers
+                Size in pixels for all points or one size per input point, in order.
+                Use zero for a text-only label.
             outline : str or (R, G, B), optional
                 Line color of the symbol
             fill : str or (R, G, B), optional
@@ -838,16 +852,16 @@ class ContourWriterBase(object):
         coord_converter = _CoordConverter(coord_ref, area_def)
         draw = self._get_canvas(image)
 
-        # Iterate through points list
-        for point in points_list:
+        sizes = _point_sizes(ptsize, points_list)
+        for point, size in zip(points_list, sizes):
             (x, y), desc = point
             try:
                 x, y = coord_converter(x, y)
             except ValueError:
                 logger.info(f"Point ({x}, {y}) is out of the image area, it will not be added to the image.")
                 continue
-            if ptsize != 0:
-                half_ptsize = int(round(ptsize / 2.0))
+            if size != 0:
+                half_ptsize = int(round(size / 2.0))
                 dot_box = [
                     x - half_ptsize,
                     y - half_ptsize,
@@ -865,7 +879,7 @@ class ContourWriterBase(object):
                     x,
                     y,
                     width,
-                    ptsize,
+                    size,
                     outline,
                     outline_opacity,
                     fill,
@@ -876,7 +890,7 @@ class ContourWriterBase(object):
 
             if desc is not None:
                 text_position = [
-                    x + ptsize,
+                    x + size,
                     y,
                 ]  # draw the text box next to the point
                 font = self._get_font(outline, font_file, font_size)
