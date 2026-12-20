@@ -25,6 +25,13 @@ and the default text size is 12.
     >>> points_list = [((13.4050, 52.5200), 'Berlin')]
     >>> cw.add_points(pil_img, area, points_list=points_list, font_file=font_file)
 
+To give each point a different symbol size, pass a list or one-dimensional
+array in the same order as the points. Include a size for every point,
+even if a location falls outside the image.
+
+    >>> cities = [((13.4050, 52.5200), 'Berlin'), ((12.4964, 41.9028), 'Rome')]
+    >>> cw.add_points(img, area_def, cities, font_file=font_file, ptsize=[6, 12])
+
 We can also annotate the image with text only by setting the ptsize to 0.
 The example below will add 'Rome' at the given location without a symbol.
 
